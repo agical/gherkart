@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Documentation
+
+- Updated `README.md`, `example/example.dart`, and example test suites to lead with standard
+  Cucumber Expressions (`{int}`, `{string}`, fluent `given`/`when`/`then`, and
+  `StepRegistry.fromExpressions`), while documenting named-placeholder `.mapper()` patterns as an
+  alternative.
+
 ## 0.3.1
 
 ### Maintenance

@@ -13,26 +13,21 @@ import 'package:gherkart/gherkart.dart';
 import 'package:gherkart/gherkart_io.dart';
 import 'package:test/test.dart';
 
-/// Step registry mapping Gherkin steps to test functions.
+/// Step registry mapping Gherkin steps to test functions via Cucumber Expressions.
 ///
 /// The same three steps handle basic scenarios, background, tags,
-/// and scenario outlines — all use simple math operations.
-final mathSteps = StepRegistry<void>.fromMap({
-  // Given steps
-  'I have the number {n}'.mapper(types: {'n': int}): ($, ctx) async {
+/// rules, and scenario outlines — all use simple math operations.
+/// (Named placeholders via `StepRegistry.fromMap` and `.mapper()` are also supported.)
+final mathSteps = StepRegistry<void>()
+  ..given('I have the number {int}', ($, ctx) async {
     _state.number = ctx.arg<int>(0);
-  },
-
-  // When steps
-  'I add {n}'.mapper(types: {'n': int}): ($, ctx) async {
+  })
+  ..when('I add {int}', ($, ctx) async {
     _state.number += ctx.arg<int>(0);
-  },
-
-  // Then steps
-  'the result is {expected}'.mapper(types: {'expected': int}): ($, ctx) async {
+  })
+  ..then('the result is {int}', ($, ctx) async {
     expect(_state.number, ctx.arg<int>(0));
-  },
-});
+  });
 
 /// Simple state holder for the demo.
 final _state = _DemoState();

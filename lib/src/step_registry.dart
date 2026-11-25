@@ -13,11 +13,11 @@ import 'line_mapper.dart';
 ///
 /// Example usage:
 /// ```dart
-/// 'I have the following users:'.mapper(): ($, ctx) async {
+/// ..given('I have the following users:', ($, ctx) async {
 ///   for (final row in ctx.tableRows) {
 ///     await createUser(row['name']!, row['email']!);
 ///   }
-/// },
+/// })
 /// ```
 class StepContext {
   /// Extracted parameters from the step text pattern.

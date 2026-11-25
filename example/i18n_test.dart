@@ -18,14 +18,14 @@ import 'package:test/test.dart';
 
 var _total = 0;
 
-final frenchMathSteps = StepRegistry<void>.fromMap({
-  "J'ai le nombre {n}".mapper(types: {'n': int}): ($, ctx) async {
+final frenchMathSteps = StepRegistry<void>.fromExpressions({
+  "J'ai le nombre {int}": ($, ctx) async {
     _total = ctx.arg<int>(0);
   },
-  "J'ajoute {n}".mapper(types: {'n': int}): ($, ctx) async {
+  "J'ajoute {int}": ($, ctx) async {
     _total += ctx.arg<int>(0);
   },
-  'le résultat est {expected}'.mapper(types: {'expected': int}): ($, ctx) async {
+  'le résultat est {int}': ($, ctx) async {
     expect(_total, ctx.arg<int>(0));
   },
 });

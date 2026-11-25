@@ -19,13 +19,12 @@ import 'package:test/test.dart';
 // Steps
 // ---------------------------------------------------------------------------
 
-final _steps = StepRegistry<void>.fromMap({
-  '"{actual}" is "{expected}"'.mapper(): ($, ctx) async {
+final _steps = StepRegistry<void>()
+  ..then('{string} is {string}', ($, ctx) async {
     final actual = ctx.arg<String>(0);
     final expected = ctx.arg<String>(1);
     expect(actual, expected);
-  },
-});
+  });
 
 // ---------------------------------------------------------------------------
 // ARB source with ICU plural translations

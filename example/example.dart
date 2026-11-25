@@ -57,39 +57,37 @@ int _number = 0;
 final _inventory = <String, int>{};
 
 // ---------------------------------------------------------------------------
-// Step definitions — map Gherkin text to test functions
+/// Step definitions — map Gherkin text to test functions using Cucumber Expressions
 // ---------------------------------------------------------------------------
 
 /// Steps for simple math scenarios.
-final mathSteps = StepRegistry<void>.fromMap({
-  'I have the number {n}'.mapper(types: {'n': int}): ($, ctx) async {
+final mathSteps = StepRegistry<void>()
+  ..given('I have the number {int}', ($, ctx) async {
     _number = ctx.arg<int>(0);
-  },
-  'I add {n}'.mapper(types: {'n': int}): ($, ctx) async {
+  })
+  ..when('I add {int}', ($, ctx) async {
     _number += ctx.arg<int>(0);
-  },
-  'the result is {expected}'.mapper(types: {'expected': int}): ($, ctx) async {
+  })
+  ..then('the result is {int}', ($, ctx) async {
     expect(_number, ctx.arg<int>(0));
-  },
-});
+  });
 
 /// Steps for the data-tables scenario.
-final inventorySteps = StepRegistry<void>.fromMap({
-  'I have an empty inventory'.mapper(): ($, ctx) async {
+final inventorySteps = StepRegistry<void>()
+  ..given('I have an empty inventory', ($, ctx) async {
     _inventory.clear();
-  },
-  'I add items:'.mapper(): ($, ctx) async {
+  })
+  ..when('I add items:', ($, ctx) async {
     for (final row in ctx.tableRows) {
       final name = row['name']!;
       final qty = int.parse(row['quantity']!);
       _inventory[name] = (_inventory[name] ?? 0) + qty;
     }
-  },
-  'the total quantity is {n}'.mapper(types: {'n': int}): ($, ctx) async {
+  })
+  ..then('the total quantity is {int}', ($, ctx) async {
     final total = _inventory.values.fold(0, (sum, v) => sum + v);
     expect(total, ctx.arg<int>(0));
-  },
-});
+  });
 
 // ---------------------------------------------------------------------------
 // Test runner
