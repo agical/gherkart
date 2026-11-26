@@ -20,13 +20,12 @@ import 'package:test/test.dart';
 // Steps
 // ---------------------------------------------------------------------------
 
-final paramTranslationSteps = StepRegistry<void>.fromMap({
-  '"{actual}" is "{expected}"'.mapper(): ($, ctx) async {
+final paramTranslationSteps = StepRegistry<void>()
+  ..then('{string} is {string}', ($, ctx) async {
     final actual = ctx.arg<String>(0);
     final expected = ctx.arg<String>(1);
     expect(actual, expected);
-  },
-});
+  });
 
 // ---------------------------------------------------------------------------
 // Scheme resolver with parameterized translations

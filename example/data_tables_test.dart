@@ -30,34 +30,33 @@ final _config = <String, dynamic>{};
 // ---------------------------------------------------------------------------
 
 /// Steps for the inventory / data-tables feature.
-final inventorySteps = StepRegistry<void>.fromMap({
-  'I have an empty inventory'.mapper(): ($, ctx) async {
+final inventorySteps = StepRegistry<void>()
+  ..given('I have an empty inventory', ($, ctx) async {
     _inventory.clear();
-  },
-  'I add items:'.mapper(): ($, ctx) async {
+  })
+  ..when('I add items:', ($, ctx) async {
     for (final row in ctx.tableRows) {
       final name = row['name']!;
       final qty = int.parse(row['quantity']!);
       _inventory[name] = (_inventory[name] ?? 0) + qty;
     }
-  },
-  'the total quantity is {n}'.mapper(types: {'n': int}): ($, ctx) async {
+  })
+  ..then('the total quantity is {int}', ($, ctx) async {
     final total = _inventory.values.fold(0, (sum, v) => sum + v);
     expect(total, ctx.arg<int>(0));
-  },
-});
+  });
 
 /// Steps for the configuration / doc-strings feature.
-final configSteps = StepRegistry<void>.fromMap({
-  'the configuration:'.mapper(): ($, ctx) async {
+final configSteps = StepRegistry<void>.fromExpressions({
+  'the configuration:': ($, ctx) async {
     _config
       ..clear()
       ..addAll((json.decode(ctx.docContent) as Map).cast<String, dynamic>());
   },
-  'the theme is "{theme}"'.mapper(): ($, ctx) async {
+  'the theme is {string}': ($, ctx) async {
     expect(_config['theme'], ctx.arg<String>(0));
   },
-  'the font size is {size}'.mapper(types: {'size': int}): ($, ctx) async {
+  'the font size is {int}': ($, ctx) async {
     expect(_config['fontSize'], ctx.arg<int>(0));
   },
 });

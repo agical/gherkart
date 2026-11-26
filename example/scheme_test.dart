@@ -21,13 +21,12 @@ import 'package:test/test.dart';
 // Steps — the resolved value arrives in ctx.arg after scheme resolution
 // ---------------------------------------------------------------------------
 
-final schemeSteps = StepRegistry<void>.fromMap({
-  '"{actual}" is "{expected}"'.mapper(): ($, ctx) async {
+final schemeSteps = StepRegistry<void>()
+  ..then('{string} is {string}', ($, ctx) async {
     final actual = ctx.arg<String>(0);
     final expected = ctx.arg<String>(1);
     expect(actual, expected);
-  },
-});
+  });
 
 // ---------------------------------------------------------------------------
 // Scheme resolver

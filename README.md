@@ -33,7 +33,7 @@ Parse Gherkin `.feature` files at runtime — no code generation required.
 |---------|-------------|
 | Runtime parsing | Reads `.feature` files at test time, no code generation or build step |
 | Framework-agnostic | Pluggable `TestAdapter` for `test`, `flutter_test`, Patrol, or any runner |
-| Typed parameters | `{name}` placeholders with auto-conversion to `int`, `double`, `bool` |
+| Flexible step registration | Fluent `given` / `when` / `then`, `StepRegistry.fromExpressions`, or named `{param}` `.mapper()` |
 | Multiple sources | `FileSystemSource` (disk) or `AssetSource` (in-memory / web) |
 | Registry merging | Compose step registries from separate modules |
 | Scheme resolution | `{t:translationKey}` parameter schemes for i18n and key lookup |
@@ -75,18 +75,19 @@ Feature: BDD Framework Demo
 ### 3. Define steps
 
 ```dart
-final mathSteps = StepRegistry<void>.fromMap({
-  'I have the number {n}'.mapper(types: {'n': int}): ($, ctx) async {
+final mathSteps = StepRegistry<void>()
+  ..given('I have the number {int}', ($, ctx) async {
     _state.number = ctx.arg<int>(0);
-  },
-  'I add {n}'.mapper(types: {'n': int}): ($, ctx) async {
+  })
+  ..when('I add {int}', ($, ctx) async {
     _state.number += ctx.arg<int>(0);
-  },
-  'the result is {expected}'.mapper(types: {'expected': int}): ($, ctx) async {
+  })
+  ..then('the result is {int}', ($, ctx) async {
     expect(_state.number, ctx.arg<int>(0));
-  },
-});
+  });
 ```
+
+*(Prefer a map literal? Use `StepRegistry.fromExpressions({...})`, or `StepRegistry.fromMap({...})` with `.cucumber()` / `.mapper()` — see [Step Registry](#step-registry).)*
 
 ### 4. Run tests
 
@@ -230,10 +231,10 @@ Fonctionnalité: Démo multilingue
 Step definitions match the step text in that language:
 
 ```dart
-final steps = StepRegistry<void>.fromMap({
-  "J'ai le nombre {n}".mapper(types: {'n': int}): ($, ctx) async { ... },
-  "J'ajoute {n}".mapper(types: {'n': int}): ($, ctx) async { ... },
-  'le résultat est {expected}'.mapper(types: {'expected': int}): ($, ctx) async { ... },
+final steps = StepRegistry<void>.fromExpressions({
+  "J'ai le nombre {int}": ($, ctx) async { ... },
+  "J'ajoute {int}": ($, ctx) async { ... },
+  'le résultat est {int}': ($, ctx) async { ... },
 });
 ```
 
@@ -256,13 +257,13 @@ Scenario: Add items from a table
 Data tables support escaped pipes (`\|`) within cell content and empty cells. Access in step code via `ctx.tableRows`:
 
 ```dart
-'I add items:'.mapper(): ($, ctx) async {
+..when('I add items:', ($, ctx) async {
   for (final row in ctx.tableRows) {
     final name = row['name']!;
     final qty = int.parse(row['quantity']!);
     inventory[name] = (inventory[name] ?? 0) + qty;
   }
-},
+})
 ```
 
 ### Doc Strings
@@ -288,10 +289,10 @@ Scenario: Parse JSON configuration
 Access via `ctx.docContent`:
 
 ```dart
-'the configuration:'.mapper(): ($, ctx) async {
+..given('the configuration:', ($, ctx) async {
   final config = json.decode(ctx.docContent) as Map<String, dynamic>;
   // ...
-},
+})
 ```
 
 ### Tags
@@ -340,10 +341,16 @@ final steps = StepRegistry<void>()
   });
 ```
 
-You can also use `.cucumber()` inside `StepRegistry.fromMap` or register custom parameter types:
+You can also pass a map of Cucumber Expressions directly via `StepRegistry.fromExpressions`, use `.cucumber()` inside `StepRegistry.fromMap`, or register custom parameter types:
 
 ```dart
-final registry = StepRegistry<void>()
+final mathSteps = StepRegistry<void>.fromExpressions({
+  'I have the number {int}': ($, ctx) async => _state.number = ctx.arg<int>(0),
+  'I add {int}': ($, ctx) async => _state.number += ctx.arg<int>(0),
+  'the result is {int}': ($, ctx) async => expect(_state.number, ctx.arg<int>(0)),
+});
+
+final flightSteps = StepRegistry<void>()
   ..defineParameterType(
     ParameterType<Flight>(
       'flight',
@@ -357,25 +364,22 @@ final registry = StepRegistry<void>()
   });
 ```
 
-### Named-Placeholder `.mapper()` Patterns
+### Alternative: Named-Placeholder `.mapper()` Patterns
 
-Existing named-placeholder patterns via `String.mapper()` continue to work alongside Cucumber Expressions:
+You can also define steps using named placeholders via `String.mapper()` inside `StepRegistry.fromMap` (useful when migrating existing steps or matching unquoted named tokens with optional type conversion):
 
 ```dart
 final mathSteps = StepRegistry<void>.fromMap({
   'I have the number {n}'.mapper(types: {'n': int}): ($, ctx) async {
     _state.number = ctx.arg<int>(0);
   },
-  'I add {n}'.mapper(types: {'n': int}): ($, ctx) async {
-    _state.number += ctx.arg<int>(0);
-  },
-  'the result is {expected}'.mapper(types: {'expected': int}): ($, ctx) async {
-    expect(_state.number, ctx.arg<int>(0));
+  'I navigate to {page}'.mapper(): ($, ctx) async {
+    final page = ctx.arg<String>(0);
   },
 });
 ```
 
-The `.mapper()` extension accepts an optional `types` map for conversion (`String`, `int`, `double`, `bool`).
+The `.mapper()` extension accepts an optional `types` map for conversion (`String`, `int`, `double`, `bool`), and can be freely mixed with `.cucumber()` and `RegExp(...).mapper()` in the same `StepRegistry`.
 
 ### Merging Registries
 
@@ -384,20 +388,28 @@ The `.mapper()` extension accepts an optional `types` map for conversion (`Strin
 Compose step definitions from separate modules:
 
 ```dart
-final inventorySteps = StepRegistry<void>.fromMap({ ... });
-final configSteps = StepRegistry<void>.fromMap({ ... });
+final inventorySteps = StepRegistry<void>()..given(...);
+final configSteps = StepRegistry<void>.fromExpressions({ ... });
 
 final allSteps = inventorySteps.merge(configSteps);
 ```
 
 ### Missing Step Detection
 
-When a feature file references an unregistered step, the runner reports all missing steps with source file locations and generates ready-to-paste placeholder code:
+When a feature file references an unregistered step, the runner reports all missing steps with source file locations and generates ready-to-paste Cucumber Expression snippets:
 
 ```
-MissingStepsException: 2 step(s) not found:
-  - test/features/login.feature:12: I enter valid credentials
-  - test/features/login.feature:13: I should see the dashboard
+MissingStepsException: 1 step(s) not found:
+  - test/features/login.feature:12: I wait 5 seconds for "Dashboard"
+
+Suggested step definitions:
+
+// Missing step: I wait 5 seconds for "Dashboard"
+'I wait {int} seconds for {string}'.cucumber(): ($, ctx) async {
+  final int1 = ctx.arg<int>(0);
+  final string1 = ctx.arg<String>(1);
+  // TODO: implement step
+},
 ```
 
 ## Feature Sources
@@ -787,9 +799,10 @@ await runBddTests<PatrolTester>(
 
 | Type                 | Purpose                                          |
 |----------------------|--------------------------------------------------|
-| `StepRegistry<T>`    | Maps step patterns to functions                  |
+| `StepRegistry<T>`    | Maps Cucumber Expressions, regexes, or `LineMapper`s to step functions |
 | `StepContext`        | Provides args, table, docString to step functions |
-| `LineMapper`         | Pattern matcher created via `String.mapper()`    |
+| `ParameterType<T>`   | Defines custom Cucumber Expression parameter types |
+| `LineMapper`         | Pattern matcher created via `String.cucumber()`, `RegExp.mapper()`, or `String.mapper()` |
 | `BddTestRunner<T>`  | Orchestrates discovery, parsing, and execution   |
 | `TestAdapter<T>`    | Plugs in any test framework                      |
 | `FeatureSource`     | Abstraction for reading feature files            |

@@ -28,17 +28,16 @@ class _State {
   int number = 0;
 }
 
-final mathSteps = StepRegistry<void>.fromMap({
-  'I have the number {n}'.mapper(types: {'n': int}): ($, ctx) async {
+final mathSteps = StepRegistry<void>()
+  ..given('I have the number {int}', ($, ctx) async {
     _state.number = ctx.arg<int>(0);
-  },
-  'I add {n}'.mapper(types: {'n': int}): ($, ctx) async {
+  })
+  ..when('I add {int}', ($, ctx) async {
     _state.number += ctx.arg<int>(0);
-  },
-  'the result is {expected}'.mapper(types: {'expected': int}): ($, ctx) async {
+  })
+  ..then('the result is {int}', ($, ctx) async {
     expect(_state.number, ctx.arg<int>(0));
-  },
-});
+  });
 
 // ---------------------------------------------------------------------------
 // Test runner with reporter and hooks
