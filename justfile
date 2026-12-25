@@ -75,12 +75,12 @@ check-deps:
 # Format code
 [group('quality')]
 format:
-    dart format --page-width=120 lib test example tool
+    dart format .
 
 # Check formatting without modifying
 [group('quality')]
 format-check:
-    dart format --page-width=120 --set-exit-if-changed lib test example tool
+    dart format --output=none --set-exit-if-changed .
 
 # Fix auto-fixable issues
 [group('quality')]

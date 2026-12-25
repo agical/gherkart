@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3
+
+### Maintenance
+
+- Configured `formatter: page_width: 120` in `analysis_options.yaml` and aligned local/CI formatting
+  checks (`dart format --output=none --set-exit-if-changed .`) with pub.dev's `pana` static analysis.
+
 ## 0.3.2
 
 ### Documentation
